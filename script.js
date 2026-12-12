@@ -88731,77 +88731,59 @@ getFilters = {
     "status": 200
 }
 
-let url = $request.url;
+const url = $request.url;
+const JSON_HEADERS = { "Content-Type": "application/json" };
+
+// FILL: direct https URL of the image the app should receive as the "generated" result
+const OUTPUT_URL = "";
+
+function reply(obj) {
+    $done({
+        response: {
+            status: 200,
+            headers: JSON_HEADERS,
+            body: JSON.stringify(obj)
+        }
+    });
+}
 
 if (url === "https://api.locketcamera.com/getFilters") {
-    $done({
-        response: {
-            status: 200,
-            headers: {
-                "Content-Type": "application/json"
-            }
-        },
-        body: getFilters
-    });
-} else {
-    $done({});
-}
+    reply(getFilters);
 
-if (url.startsWith("https://firebaseremoteconfig.googleapis.com/v1/projects/locket-4252a/")) {
-    $done({
-        response: {
-            status: 200,
-            headers: {
-                "Content-Type": "application/json"
-            }
-        },
-        body: firebase
-    });
-} else {
-    $done({});
-}
+} else if (url.startsWith("https://firebaseremoteconfig.googleapis.com/v1/projects/locket-4252a/")) {
+    reply(firebase);
 
-
-if (url === "https://api.locketcamera.com/generateFilteredImage") {
+} else if (url === "https://api.locketcamera.com/generateFilteredImage") {
     try {
-        let body = JSON.parse($request.body);
-        let filter_id = body.filter_id;
+        const body = JSON.parse($request.body);
+        const filter_id = body.filter_id;
 
-        let filter = getfilters.result.createdFilters.find(
+        const filter = getFilters.result.createdFilters.find(
             item => item.id === filter_id || item.uid === filter_id
         );
 
         if (!filter) {
             console.log("Filter not found:", filter_id);
             $done({});
+        } else if (!OUTPUT_URL) {
+            console.log("OUTPUT_URL is empty, passing request through");
+            $done({});
         } else {
-            let outputUrl = firebase;
-
-            let response = {
+            reply({
                 result: {
                     data: {
-                        outputUrl: outputUrl,
-                        output_url: outputUrl,
-                        url: outputUrl
+                        outputUrl: OUTPUT_URL,
+                        output_url: OUTPUT_URL,
+                        url: OUTPUT_URL
                     },
-                    outputUrl: outputUrl,
-                    output_url: outputUrl,
-                    url: outputUrl,
-                    imageUrl: outputUrl,
+                    outputUrl: OUTPUT_URL,
+                    output_url: OUTPUT_URL,
+                    url: OUTPUT_URL,
+                    imageUrl: OUTPUT_URL,
                     status: 200,
                     success: true,
                     allowed: true,
                     filter: filter
-                }
-            };
-
-            $done({
-                response: {
-                    status: 200,
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify(response)
                 }
             });
         }
@@ -88809,6 +88791,7 @@ if (url === "https://api.locketcamera.com/generateFilteredImage") {
         console.log("Error:", e);
         $done({});
     }
+
 } else {
     $done({});
 }
